@@ -1,4 +1,4 @@
-import { Flagsmith } from '@flagsmith/nodejs';
+import { Flagsmith, DefaultFlag } from '@flagsmith/nodejs';
 
 const FLAGSMITH_API_URL = process.env.FLAGSMITH_API_URL || 'http://localhost:8000';
 const FLAGSMITH_API_KEY = process.env.FLAGSMITH_CLI_API_KEY || '4655009e8277a8808439c082e8cf070f7614a967';
@@ -113,7 +113,8 @@ async function simulateTraffic(
     // Get experiment flag - this records exposure
     const flag = await flagsmith.getExperimentFlag('CTA Button', userId);
     
-    if (!flag || !flag.variant) {
+    // Check if it's a DefaultFlag (no experiment) or has no variant
+    if (!flag || flag instanceof DefaultFlag || !('variant' in flag) || !flag.variant) {
       console.warn(`User ${userId}: No variant assigned`);
       continue;
     }
