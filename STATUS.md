@@ -44,18 +44,18 @@
 - [x] Architecture diagram (mermaid)
 - [x] "How this uses Flagsmith" section
 - [x] Troubleshooting (including events-to-cloud pitfall)
-- [x] Section on how to reuse the kit for your own app
+- [x] Section on reusing kit for your own app
 
-## Stage 6: Stretch - /flags page ⏳ NEXT
+## Stage 6: Stretch - /flags page ✅ DONE
 
-- [ ] Flag state across all environments side by side
-- [ ] Highlights drift using Management API
+- [x] Flag state across all environments side by side
+- [x] Highlights drift using Management API
 
-## Stage 7: Final Polish ⏳ PENDING
+## Stage 7: Final Polish ⏳ NEXT
 
 - [ ] DEMO.md with 3-minute demo video script
 - [ ] Tests for bootstrap script
 - [ ] Fresh clone end-to-end verification
 
 ---
-Last updated: 2026-11-26T17:15:00Z
+Last updated: 2026-11-26T17:45:00Z
