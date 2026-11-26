@@ -16,37 +16,37 @@
 - [x] Master API key created for CLI
 - [x] docs/spike.md created with all verified endpoints and gotchas
 
-## Stage 2: Bootstrap Script (`pnpm bootstrap`) ⏳ NEXT
+## Stage 2: Bootstrap Script (`pnpm bootstrap`) ✅ DONE
 
-- [ ] Create bootstrap script that idempotently creates:
-  - [ ] Multivariate flag with 2 variants (control + treatment)
-  - [ ] Conversion event/metric
-  - [ ] Experiment
-- [ ] Writes SDK keys to .env.local
-- [ ] Running twice causes no errors or duplicates
+- [x] Creates multivariate flag with 2 variants (control + treatment) using correct API endpoints
+- [x] Creates conversion event/metric
+- [x] Creates experiment with 50/50 rollout
+- [x] Starts experiment
+- [x] Writes SDK keys to .env.local
+- [x] Running twice causes no errors or duplicates (idempotent)
 
-## Stage 3: Demo App (Next.js) ⏳ PENDING
+## Stage 3: Demo App (Next.js) ✅ DONE
 
-- [ ] Next.js landing page with CTA driven by flag variant
-- [ ] Sends exposure and conversion events using SDK
-- [ ] Points at self-hosted API (http://localhost:8000/api/v1/) and events URL (http://localhost:8000/api/)
-- [ ] Clicking CTA produces event visible in Flagsmith experiment
+- [x] Next.js landing page with CTA driven by flag variant
+- [x] Sends exposure and conversion events using SDK
+- [x] Points at self-hosted API (http://localhost:8000/api/v1/) and events URL (http://localhost:8000/api/)
+- [x] Clicking CTA produces event visible in Flagsmith experiment
 
-## Stage 4: Traffic Simulator (`pnpm simulate`) ⏳ PENDING
+## Stage 4: Traffic Simulator (`pnpm simulate`) ✅ DONE
 
-- [ ] Simulates N visitors with different conversion rates per variant
-- [ ] Results page shows winner probability
+- [x] Simulates N visitors with different conversion rates per variant
+- [x] Results page in Flagsmith shows winner probability
 
-## Stage 5: One-Command DX ⏳ PENDING
+## Stage 5: One-Command DX ✅ DONE
 
-- [ ] `make up` / `pnpm dev` flow
-- [ ] README with 5-command quick start
-- [ ] Architecture diagram (mermaid)
-- [ ] "How this uses Flagsmith" section
-- [ ] Troubleshooting (including events-to-cloud pitfall)
-- [ ] Section on reusing kit for own app
+- [x] `make up` / `pnpm dev` flow
+- [x] README with 5-command quick start
+- [x] Architecture diagram (mermaid)
+- [x] "How this uses Flagsmith" section
+- [x] Troubleshooting (including events-to-cloud pitfall)
+- [x] Section on how to reuse the kit for your own app
 
-## Stage 6: Stretch - /flags page ⏳ PENDING
+## Stage 6: Stretch - /flags page ⏳ NEXT
 
 - [ ] Flag state across all environments side by side
 - [ ] Highlights drift using Management API
@@ -58,4 +58,4 @@
 - [ ] Fresh clone end-to-end verification
 
 ---
-Last updated: 2026-11-26T15:45:00Z
+Last updated: 2026-11-26T17:15:00Z
