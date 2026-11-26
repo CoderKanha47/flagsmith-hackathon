@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { join } from 'path';
+import { apiRequest, getAllPages } from './api-utils.js';
 
 const FLAGSMITH_API_URL = process.env.FLAGSMITH_CLI_API_URL || 'http://localhost:8000';
 const FLAGSMITH_API_KEY = process.env.FLAGSMITH_CLI_API_KEY || '4655009e8277a8808439c082e8cf070f7614a967';
@@ -12,63 +13,6 @@ const FLAG_NAME = 'CTA Button';
 const EXPERIMENT_NAME = 'CTA Button Experiment';
 const METRIC_NAME = 'CTA Click Conversion';
 const EVENT_NAME = 'cta_click';
-
-interface PaginatedResponse<T> {
-  count: number;
-  next: string | null;
-  previous: string | null;
-  results: T[];
-}
-
-type ListResponse<T> = PaginatedResponse<T> | T[];
-
-async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const url = `${FLAGSMITH_API_URL}${path}`;
-  const headers = {
-    'Content-Type': 'application/json',
-    'Authorization': `Token ${FLAGSMITH_API_KEY}`,
-    ...options.headers,
-  };
-
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`API request failed: ${response.status} ${response.statusText} - ${errorText}`);
-  }
-
-  if (response.status === 204) {
-    return {} as T;
-  }
-
-  return response.json();
-}
-
-async function getAllPages<T>(path: string): Promise<T[]> {
-  // First request to detect response type
-  const firstResponse = await apiRequest<ListResponse<T>>(path);
-  
-  // Check if it's a paginated response
-  if ('results' in firstResponse) {
-    // Paginated response - get all pages
-    let allResults: T[] = firstResponse.results;
-    let nextUrl: string | null = firstResponse.next;
-
-    while (nextUrl) {
-      const response = await apiRequest<PaginatedResponse<T>>(nextUrl);
-      allResults = allResults.concat(response.results);
-      nextUrl = response.next ? new URL(response.next).pathname + new URL(response.next).search : null;
-    }
-
-    return allResults;
-  } else {
-    // Direct array response
-    return firstResponse;
-  }
-}
 
 async function getOrCreateOrganisation(): Promise<number> {
   const orgs = await getAllPages<any>('/api/v1/organisations/');
@@ -296,7 +240,13 @@ NEXT_PUBLIC_FLAGSMITH_ENV_KEY=${devEnvKey}
 # NEXT_PUBLIC_FLAGSMITH_ENV_KEY=${prodEnvKey}
 
 # Server-side Environment Key (for server-side rendering)
-# FLAGSMITH_SERVER_ENV_KEY=${devEnvKey}
+FLAGSMITH_SERVER_ENV_KEY=${devEnvKey}
+
+# Flagsmith CLI API Key (for Management API access from server)
+FLAGSMITH_CLI_API_KEY=4655009e8277a8808439c082e8cf070f7614a967
+
+# Flagsmith CLI API URL
+FLAGSMITH_CLI_API_URL=http://localhost:8000
 `;
 
   writeFileSync(envPath, content);
