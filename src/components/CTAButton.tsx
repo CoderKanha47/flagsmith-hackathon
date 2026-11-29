@@ -99,19 +99,19 @@ export function CTAButton({ flagKey = 'cta_button', onConversion, onNewVisitor }
         {buttonText}
       </button>
       <div className="variant-badge">
-        <span className="variant-dot" style={{ backgroundColor: isControl ? '#F87171' : '#4ADE80' }} />
-        <span>You are seeing: <strong>{variantLabel}</strong></span>
+        <span className="variant-dot" style={{ backgroundColor: isControl ? '#F87171' : '#16A34A' }} aria-hidden="true" />
+        <span>Currently assigned variant: <strong>{variantLabel}</strong></span>
       </div>
       {conversionRecorded && (
         <p className="conversion-message">
-          <svg className="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+          <svg className="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
             <polyline points="20 6 9 17 4 12" />
           </svg>
           Conversion recorded (cta_click sent to Flagsmith)
         </p>
       )}
       <button className="btn-secondary" onClick={handleNewVisitor}>
-        New visitor
+        New Visitor
       </button>
     </div>
   );
@@ -123,42 +123,41 @@ export function CTAButton({ flagKey = 'cta_button', onConversion, onNewVisitor }
     flex-direction: column;
     align-items: center;
     gap: 1rem;
-    padding: 2.5rem 2rem;
-    background: #161D31;
-    border: 1px solid #2A3350;
-    border-radius: 16px;
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
   }
   .cta-button {
-    font-size: 1.125rem;
+    font-size: 1rem;
     font-weight: 700;
-    letter-spacing: 0.02em;
-    padding: 1rem 2.5rem;
-    min-height: 56px;
-    min-width: 280px;
+    letter-spacing: 0.01em;
+    padding: 1rem 2rem;
+    min-height: 52px;
+    min-width: 260px;
     border: none;
     border-radius: 10px;
     cursor: pointer;
     transition: all 0.15s ease;
-    background: #6837FC;
+    background: #635BFF;
     color: #fff;
-    box-shadow: 0 4px 20px rgba(104, 55, 252, 0.35), 0 2px 8px rgba(104, 55, 252, 0.2);
+    box-shadow: 0 2px 8px rgba(99, 91, 255, 0.25), 0 1px 3px rgba(99, 91, 255, 0.15);
   }
   .cta-button:hover:not(:disabled) {
-    background: #9B7BFF;
-    transform: translateY(-2px);
-    box-shadow: 0 8px 28px rgba(104, 55, 252, 0.45), 0 4px 12px rgba(104, 55, 252, 0.25);
+    background: #5145E5;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(99, 91, 255, 0.3), 0 2px 6px rgba(99, 91, 255, 0.15);
   }
   .cta-button:active:not(:disabled) {
     transform: translateY(0);
-    background: #5628E0;
+    background: #4A3FDB;
   }
   .cta-button:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px rgba(155, 123, 255, 0.5), 0 4px 20px rgba(104, 55, 252, 0.35);
+    box-shadow: 0 0 0 3px rgba(99, 91, 255, 0.4), 0 2px 8px rgba(99, 91, 255, 0.25);
   }
   .cta-button.loading {
-    background: #2A3350;
-    color: #6B7A9E;
+    background: #E2E8F0;
+    color: #94A3B8;
     cursor: not-allowed;
     box-shadow: none;
   }
@@ -167,15 +166,15 @@ export function CTAButton({ flagKey = 'cta_button', onConversion, onNewVisitor }
     align-items: center;
     gap: 0.5rem;
     padding: 0.5rem 1rem;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid #2A3350;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
     border-radius: 9999px;
-    font-size: 0.875rem;
-    color: #A9B4CC;
+    font-size: 0.8125rem;
+    color: #64748B;
   }
   .variant-badge strong {
     font-family: var(--font-inter), system-ui, sans-serif;
-    color: #fff;
+    color: #0F172A;
   }
   .variant-dot {
     width: 8px;
@@ -187,26 +186,26 @@ export function CTAButton({ flagKey = 'cta_button', onConversion, onNewVisitor }
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.75rem 1.25rem;
-    background: rgba(74, 222, 128, 0.12);
-    border: 1px solid #4ADE80;
+    padding: 0.625rem 1rem;
+    background: #ECFDF5;
+    border: 1px solid #86EFAC;
     border-radius: 10px;
-    color: #4ADE80;
+    color: #16A34A;
     font-weight: 600;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     animation: slideIn 0.2s ease;
   }
   .check-icon {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     flex-shrink: 0;
   }
   .error-message {
-    padding: 1rem 1.5rem;
-    background: rgba(248, 113, 113, 0.12);
-    border: 1px solid #F87171;
+    padding: 0.875rem 1.25rem;
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
     border-radius: 10px;
-    color: #F87171;
+    color: #DC2626;
     font-weight: 500;
     font-size: 0.875rem;
     text-align: center;
@@ -215,25 +214,29 @@ export function CTAButton({ flagKey = 'cta_button', onConversion, onNewVisitor }
   .btn-secondary {
     font-size: 0.875rem;
     font-weight: 600;
-    padding: 0.625rem 1.5rem;
-    border: 1px solid #2A3350;
+    padding: 0.625rem 1.25rem;
+    border: 1px solid #E2E8F0;
     border-radius: 8px;
     cursor: pointer;
     transition: all 0.15s ease;
-    background: transparent;
-    color: #A9B4CC;
+    background: #FFFFFF;
+    color: #0F172A;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
   }
   .btn-secondary:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.04);
-    border-color: #3A4568;
-    color: #fff;
+    background: #F8FAFC;
+    border-color: #CBD5E1;
+    color: #635BFF;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
   }
   .btn-secondary:active:not(:disabled) {
-    background: rgba(255, 255, 255, 0.08);
+    background: #F1F5F9;
+    transform: translateY(0);
   }
   .btn-secondary:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px rgba(104, 55, 252, 0.3);
+    box-shadow: 0 0 0 3px rgba(99, 91, 255, 0.3), 0 1px 2px rgba(15, 23, 42, 0.03);
   }
   @keyframes slideIn {
     from { opacity: 0; transform: translateY(-6px); }
