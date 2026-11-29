@@ -5,21 +5,20 @@ import { resolve } from 'path';
 
 config({ path: resolve(process.cwd(), '.env.local') });
 
-const FLAGSMISH_API_URL = process.env.FLAGSMISH_API_URL || 'http://localhost:8000';
-const FLAGSMISH_API_KEY = process.env.FLAGSMISH_CLI_API_KEY;
-const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMISH_ENV_KEY;
+const FLAGSMITH_API_URL = process.env.FLAGSMITH_API_URL || 'http://localhost:8000';
+const FLAGSMITH_API_KEY = process.env.FLAGSMITH_CLI_API_KEY;
+const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMITH_ENV_KEY;
 
-if (!FLAGSMISH_API_KEY) {
-  console.error('FLAGSMISH_CLI_API_KEY is required. Run pnpm bootstrap first.');
+if (!FLAGSMITH_API_KEY) {
+  console.error('FLAGSMITH_CLI_API_KEY is required. Run pnpm bootstrap first.');
   process.exit(1);
 }
 if (!DEV_ENV_KEY) {
-  console.error('NEXT_PUBLIC_FLAGSMISH_ENV_KEY is required. Run pnpm bootstrap first.');
+  console.error('NEXT_PUBLIC_FLAGSMITH_ENV_KEY is required. Run pnpm bootstrap first.');
   process.exit(1);
 }
 
-// TypeScript narrows the type after the check, but we need explicit assertion for the API
-const apiKey: string = FLAGSMISH_API_KEY!;
+const apiKey: string = FLAGSMITH_API_KEY!;
 const devEnvKey: string = DEV_ENV_KEY!;
 
 interface PaginatedResponse<T> {
@@ -32,7 +31,7 @@ interface PaginatedResponse<T> {
 type ListResponse<T> = PaginatedResponse<T> | T[];
 
 async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const url = `${FLAGSMISH_API_URL}${path}`;
+  const url = `${FLAGSMITH_API_URL}${path}`;
   const headers = {
     'Content-Type': 'application/json',
     'Authorization': `Token ${apiKey}`,
@@ -138,7 +137,6 @@ async function simulateTraffic(
   console.log(`   Control conversion rate: ${(controlConversionRate * 100).toFixed(1)}%`);
   console.log(`   Treatment conversion rate: ${(treatmentConversionRate * 100).toFixed(1)}%`);
 
-  // Initialize Flagsmith Node.js SDK
   const flagsmith = new Flagsmith({
     environmentKey: devEnvKey,
     enableEvents: true,
@@ -154,10 +152,8 @@ async function simulateTraffic(
   for (let i = 0; i < numVisitors; i++) {
     const userId = `sim_user_${i}_${Math.random().toString(36).substring(2, 10)}`;
     
-    // Get experiment flag - this records exposure
     const flag = await flagsmith.getExperimentFlag('CTA Button', userId);
     
-    // Check if it's a DefaultFlag (no experiment) or has no variant
     if (!flag || flag instanceof DefaultFlag || !('variant' in flag) || !flag.variant) {
       console.warn(`User ${userId}: No variant assigned`);
       continue;
@@ -174,11 +170,9 @@ async function simulateTraffic(
 
     const conversionRate = isControl ? controlConversionRate : treatmentConversionRate;
     
-    // Determine if this user converts
     const converts = Math.random() < conversionRate;
     
     if (converts) {
-      // Track conversion event
       await flagsmith.trackEvent('cta_click', { identifier: userId, value: 1 });
       if (isControl) {
         controlConversions++;
@@ -187,27 +181,22 @@ async function simulateTraffic(
       }
     }
 
-    // Progress indicator
     if ((i + 1) % 50 === 0) {
       console.log(`   Processed ${i + 1}/${numVisitors} visitors...`);
     }
   }
 
-  // Flush all events
   await flagsmith.close();
   console.log(`\n✅ Simulation complete!`);
   console.log(`   Control: ${controlExposures} exposures, ${controlConversions} conversions`);
   console.log(`   Treatment: ${treatmentExposures} exposures, ${treatmentConversions} conversions`);
 
-  // Wait a bit for events to be processed
   console.log('\n⏳ Waiting for events to be processed...');
   await new Promise(resolve => setTimeout(resolve, 5000));
 
-  // Refresh and get results
   const experimentId = await getExperimentId();
   await refreshResults(devEnvKey, experimentId);
   
-  // Wait for refresh
   await new Promise(resolve => setTimeout(resolve, 3000));
   
   const results = await getResults(devEnvKey, experimentId);
@@ -284,7 +273,6 @@ async function simulateTraffic(
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   
-  // Parse CLI args: --visitors, --control-rate, --treatment-rate, --verbose
   let numVisitors = parseInt(process.env.SIM_VISITORS || '', 10) || 1000;
   let controlRate = parseFloat(process.env.SIM_CONTROL_RATE || '') || 0.1;
   let treatmentRate = parseFloat(process.env.SIM_TREATMENT_RATE || '') || 0.15;
