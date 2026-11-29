@@ -1,21 +1,22 @@
 import { Flagsmith, DefaultFlag } from '@flagsmith/nodejs';
 import { parseFlagsmithResults, computeExperimentStats } from '../src/lib/stats';
+import 'dotenv/config';
 
-const FLAGSMITH_API_URL = process.env.FLAGSMITH_API_URL || 'http://localhost:8000';
-const FLAGSMITH_API_KEY = process.env.FLAGSMITH_CLI_API_KEY;
-const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMITH_ENV_KEY;
+const FLAGSMISH_API_URL = process.env.FLAGSMISH_API_URL || 'http://localhost:8000';
+const FLAGSMISH_API_KEY = process.env.FLAGSMISH_CLI_API_KEY;
+const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMISH_ENV_KEY;
 
-if (!FLAGSMITH_API_KEY) {
-  console.error('FLAGSMITH_CLI_API_KEY is required. Run pnpm bootstrap first.');
+if (!FLAGSMISH_API_KEY) {
+  console.error('FLAGSMISH_CLI_API_KEY is required. Run pnpm bootstrap first.');
   process.exit(1);
 }
 if (!DEV_ENV_KEY) {
-  console.error('NEXT_PUBLIC_FLAGSMITH_ENV_KEY is required. Run pnpm bootstrap first.');
+  console.error('NEXT_PUBLIC_FLAGSMISH_ENV_KEY is required. Run pnpm bootstrap first.');
   process.exit(1);
 }
 
 // TypeScript narrows the type after the check, but we need explicit assertion for the API
-const apiKey: string = FLAGSMITH_API_KEY!;
+const apiKey: string = FLAGSMISH_API_KEY!;
 const devEnvKey: string = DEV_ENV_KEY!;
 
 interface PaginatedResponse<T> {
@@ -28,7 +29,7 @@ interface PaginatedResponse<T> {
 type ListResponse<T> = PaginatedResponse<T> | T[];
 
 async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const url = `${FLAGSMITH_API_URL}${path}`;
+  const url = `${FLAGSMISH_API_URL}${path}`;
   const headers = {
     'Content-Type': 'application/json',
     'Authorization': `Token ${apiKey}`,

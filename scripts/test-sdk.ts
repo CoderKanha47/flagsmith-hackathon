@@ -1,9 +1,10 @@
 import { Flagsmith } from '@flagsmith/nodejs';
+import 'dotenv/config';
 
-const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMITH_ENV_KEY;
+const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMISH_ENV_KEY;
 
 if (!DEV_ENV_KEY) {
-  console.error('NEXT_PUBLIC_FLAGSMITH_ENV_KEY is required. Run pnpm bootstrap first.');
+  console.error('NEXT_PUBLIC_FLAGSMISH_ENV_KEY is required. Run pnpm bootstrap first.');
   process.exit(1);
 }
 
