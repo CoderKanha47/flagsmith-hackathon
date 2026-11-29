@@ -1,5 +1,8 @@
 import { Flagsmith } from '@flagsmith/nodejs';
-import 'dotenv/config';
+import { config } from 'dotenv';
+import { resolve } from 'path';
+
+config({ path: resolve(process.cwd(), '.env.local') });
 
 const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMISH_ENV_KEY;
 

@@ -1,6 +1,9 @@
 import { Flagsmith, DefaultFlag } from '@flagsmith/nodejs';
 import { parseFlagsmithResults, computeExperimentStats } from '../src/lib/stats';
-import 'dotenv/config';
+import { config } from 'dotenv';
+import { resolve } from 'path';
+
+config({ path: resolve(process.cwd(), '.env.local') });
 
 const FLAGSMISH_API_URL = process.env.FLAGSMISH_API_URL || 'http://localhost:8000';
 const FLAGSMISH_API_KEY = process.env.FLAGSMISH_CLI_API_KEY;
