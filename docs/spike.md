@@ -110,8 +110,8 @@ flagsmith environment list --project <project_id>
    - Cannot be retrieved later
 
 ### Environment Keys for SDK
-- **Development**: `4Aop4JA5PR8YYT2yuH64pR`
-- **Production**: `eu9Sje8afXiqCZQH56wsZt`
+- **Development**: `YOUR_DEV_ENV_KEY` (e.g. `4Aop4JA5PR8YYT2yuH64pR`)
+- **Production**: `YOUR_PROD_ENV_KEY` (e.g. `eu9Sje8afXiqCZQH56wsZt`)
 
 ### SDK Initialization (Self-Hosted)
 ```javascript
@@ -135,13 +135,13 @@ await flagsmith.init({
 
 ### Credentials Summary
 - Dashboard: http://localhost:8000
-- Email: admin@example.com
-- Password: admin123456
+- Email: <your-admin-email>
+- Password: <your-admin-password>
 - Org: Toggle Wars Org (ID: 1)
 - Project: Experiment Starter (ID: 1)
-- Dev Environment Key: 4Aop4JA5PR8YYT2yuH64pR
-- Prod Environment Key: eu9Sje8afXiqCZQH56wsZt
-- Master API Key: ingWCWwO.KqzbUO2gZx3aoW5aUvr6WWoKp4gnUayT
+- Dev Environment Key: YOUR_DEV_ENV_KEY
+- Prod Environment Key: YOUR_PROD_ENV_KEY
+- Master API Key: <your-master-api-key>
 - Events URL for SDKs: http://localhost:8000/api/
 - API URL for SDKs: http://localhost:8000/api/v1/
 

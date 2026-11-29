@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Flagsmith } from '@flagsmith/nodejs';
 
 interface FlagState {
   environment: string;
@@ -75,6 +74,10 @@ export default function FlagsPage() {
       <header>
         <h1>🏁 Flag State Across Environments</h1>
         <p>Compare flag configurations across Development and Production environments</p>
+        <nav className="nav-links">
+          <a href="/results">📊 View Experiment Results (Win Probability & Lift)</a>
+          <a href="/">← Back to Home</a>
+        </nav>
       </header>
 
       {flags.map((flag) => (
@@ -132,6 +135,140 @@ export default function FlagsPage() {
           </table>
         </section>
       ))}
+
+      <style jsx>{`
+        .container {
+          max-width: 1000px;
+          margin: 0 auto;
+          padding: 2rem;
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        header {
+          margin-bottom: 2rem;
+        }
+        header h1 {
+          font-size: 2rem;
+          color: #1a1a2e;
+          margin-bottom: 0.5rem;
+        }
+        header p {
+          color: #666;
+          font-size: 1.1rem;
+        }
+        .nav-links {
+          display: flex;
+          gap: 1rem;
+          margin-top: 1rem;
+          flex-wrap: wrap;
+        }
+        .nav-links a {
+          display: inline-block;
+          padding: 0.5rem 1rem;
+          background: #667eea;
+          color: white;
+          text-decoration: none;
+          border-radius: 6px;
+          font-weight: 500;
+          font-size: 0.9rem;
+          transition: background 0.2s;
+        }
+        .nav-links a:hover {
+          background: #5a6fd6;
+        }
+        .nav-links a:nth-child(2) {
+          background: #9ca3af;
+        }
+        .nav-links a:nth-child(2):hover {
+          background: #7f8c8d;
+        }
+        .flag-card {
+          background: white;
+          border-radius: 12px;
+          padding: 1.5rem;
+          margin-bottom: 1.5rem;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        .flag-card.has-drift {
+          border: 2px solid #f59e0b;
+        }
+        .flag-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          margin-bottom: 1rem;
+          flex-wrap: wrap;
+          gap: 1rem;
+        }
+        .flag-header h2 {
+          margin: 0;
+          color: #1a1a2e;
+        }
+        .flag-meta {
+          display: flex;
+          gap: 0.5rem;
+          flex-wrap: wrap;
+        }
+        .badge {
+          padding: 0.25rem 0.75rem;
+          background: #e0e7ff;
+          color: #3730a3;
+          border-radius: 9999px;
+          font-size: 0.75rem;
+          font-weight: 500;
+        }
+        .drift-warning {
+          background: #fef3c7;
+          border: 1px solid #f59e0b;
+          border-radius: 8px;
+          padding: 0.75rem 1rem;
+          margin-bottom: 1rem;
+          color: #92400e;
+        }
+        .comparison-table {
+          width: 100%;
+          border-collapse: collapse;
+        }
+        .comparison-table th,
+        .comparison-table td {
+          padding: 0.75rem 1rem;
+          text-align: left;
+          border-bottom: 1px solid #e5e7eb;
+        }
+        .comparison-table th {
+          background: #f8fafc;
+          font-weight: 600;
+          color: #374151;
+        }
+        .env-name {
+          font-weight: 500;
+          color: #1a1a2e;
+        }
+        .enabled {
+          color: #10b981;
+        }
+        .disabled {
+          color: #ef4444;
+        }
+        .value, .variant {
+          font-family: monospace;
+        }
+        .multivariate ul {
+          margin: 0;
+          padding-left: 1.25rem;
+        }
+        .multivariate li {
+          margin-bottom: 0.25rem;
+        }
+        .timestamp {
+          color: #666;
+          font-size: 0.85rem;
+        }
+        .error {
+          color: #dc2626;
+          text-align: center;
+          padding: 2rem;
+        }
+      `}</style>
     </div>
   );
 }

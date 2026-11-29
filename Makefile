@@ -1,6 +1,6 @@
 .PHONY: up down bootstrap simulate dev test clean
 
-# Start all services (Flagsith + demo app)
+# Start all services (Flagsmith + demo app)
 up:
 	docker compose up -d
 	@echo "Waiting for Flagsmith to be healthy..."

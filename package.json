@@ -1,10 +1,12 @@
 {
   "name": "flagsmith-experiment-starter",
   "version": "0.1.0",
+  "description": "A reusable starter kit for A/B experimentation with self-hosted Flagsmith. Includes Docker Compose setup, bootstrap script, Next.js demo app, traffic simulator, and Bayesian win probability computation.",
   "private": true,
   "scripts": {
     "bootstrap": "tsx scripts/bootstrap.ts",
     "simulate": "tsx scripts/simulate.ts",
+    "results": "tsx scripts/results.ts",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

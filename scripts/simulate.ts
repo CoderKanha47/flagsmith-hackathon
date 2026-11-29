@@ -1,8 +1,9 @@
 import { Flagsmith, DefaultFlag } from '@flagsmith/nodejs';
+import { parseFlagsmithResults, computeExperimentStats } from '../src/lib/stats';
 
 const FLAGSMITH_API_URL = process.env.FLAGSMITH_API_URL || 'http://localhost:8000';
-const FLAGSMITH_API_KEY = process.env.FLAGSMITH_CLI_API_KEY || '4655009e8277a8808439c082e8cf070f7614a967';
-const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMITH_ENV_KEY || '4Aop4JA5PR8YYT2yuH64pR';
+const FLAGSMITH_API_KEY = process.env.FLAGSMITH_CLI_API_KEY || '<your-master-api-key>';
+const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMITH_ENV_KEY || 'YOUR_DEV_ENV_KEY';
 
 interface PaginatedResponse<T> {
   count: number;
@@ -26,16 +27,21 @@ async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T
     headers,
   });
 
+  const responseText = await response.text();
+
   if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`API request failed: ${response.status} ${response.statusText} - ${errorText}`);
+    throw new Error(`API request failed: ${response.status} ${response.statusText} - ${responseText}`);
   }
 
-  if (response.status === 204) {
+  if (response.status === 204 || !responseText.trim()) {
     return {} as T;
   }
 
-  return response.json();
+  try {
+    return JSON.parse(responseText);
+  } catch {
+    throw new Error(`Failed to parse JSON response: ${responseText}`);
+  }
 }
 
 async function getAllPages<T>(path: string): Promise<T[]> {
@@ -82,14 +88,35 @@ async function refreshResults(envKey: string, experimentId: number): Promise<voi
 }
 
 async function getResults(envKey: string, experimentId: number): Promise<any> {
-  return apiRequest<any>(`/api/v1/environments/${envKey}/experiments/${experimentId}/results/`);
+  try {
+    return await apiRequest<any>(`/api/v1/environments/${envKey}/experiments/${experimentId}/results/`);
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('A refresh was requested recently')) {
+      console.log('\n⚠️  Results refresh rate limited (once per 5 min).');
+      console.log('   Results may not be immediately available via API.');
+    } else {
+      console.log('\n⚠️  Could not fetch results via API:', error instanceof Error ? error.message : String(error));
+    }
+    console.log(`\n🔗 View results in the Flagsmith dashboard at:`);
+    console.log(`   http://localhost:8000/project/1/environment/${envKey}/experiments/${experimentId}`);
+    return null;
+  }
+}
+
+function formatPercent(value: number): string {
+  return (value * 100).toFixed(2);
+}
+
+function formatLift(value: number): string {
+  return (value * 100).toFixed(1);
 }
 
 async function simulateTraffic(
   numVisitors: number,
   controlConversionRate: number,
-  treatmentConversionRate: number
-): Promise<void> {
+  treatmentConversionRate: number,
+  verbose = false
+): Promise<{ success: boolean; experimentId?: number }> {
   console.log(`\n🚀 Simulating ${numVisitors} visitors...`);
   console.log(`   Control conversion rate: ${(controlConversionRate * 100).toFixed(1)}%`);
   console.log(`   Treatment conversion rate: ${(treatmentConversionRate * 100).toFixed(1)}%`);
@@ -168,25 +195,111 @@ async function simulateTraffic(
   
   const results = await getResults(DEV_ENV_KEY, experimentId);
   
-  console.log('\n📊 Experiment Results:');
-  console.log(JSON.stringify(results, null, 2));
+  if (results) {
+    try {
+      const { control, treatment, asOf, flagsmithInference } = parseFlagsmithResults(results);
+
+      let source: 'flagsmith' | 'computed-by-this-kit' = 'computed-by-this-kit';
+      let chanceTreatmentBeatsControl: number;
+      let expectedRelativeLift: number;
+      let relativeLiftCI: [number, number];
+
+      if (flagsmithInference && flagsmithInference.variant_treatment && flagsmithInference.variant_treatment.probability_best !== undefined) {
+        source = 'flagsmith';
+        chanceTreatmentBeatsControl = flagsmithInference.variant_treatment.probability_best || 0;
+        
+        const controlRate = control.conversionRate;
+        const treatmentRate = treatment.conversionRate;
+        expectedRelativeLift = controlRate > 0 ? (treatmentRate - controlRate) / controlRate : 0;
+        relativeLiftCI = [0, 0];
+      } else {
+        const stats = computeExperimentStats(
+          control.exposures,
+          control.conversions,
+          treatment.exposures,
+          treatment.conversions,
+          { numSamples: 100000, seed: 42 }
+        );
+        chanceTreatmentBeatsControl = stats.chanceTreatmentBeatsControl;
+        expectedRelativeLift = stats.expectedRelativeLift;
+        relativeLiftCI = stats.relativeLiftCI;
+      }
+
+      console.log('\n📊 Experiment Results (Concise Summary):');
+      console.log(`   As of: ${new Date(asOf).toLocaleString()}`);
+      console.log(`   Source: ${source === 'flagsmith' ? 'Flagsmith (built-in inference)' : 'Computed by this kit (Bayesian Beta-Binomial)'}`);
+      
+      console.log('\n   Variant Performance:');
+      console.log(`     Control (Sign Up):       ${control.exposures.toString().padStart(6)} exposures, ${control.conversions.toString().padStart(4)} conversions, ${formatPercent(control.conversionRate).padStart(6)}% rate`);
+      console.log(`     Treatment (Get Started): ${treatment.exposures.toString().padStart(6)} exposures, ${treatment.conversions.toString().padStart(4)} conversions, ${formatPercent(treatment.conversionRate).padStart(6)}% rate`);
+
+      console.log('\n   Win Probability:');
+      const winPct = (chanceTreatmentBeatsControl * 100).toFixed(1);
+      console.log(`     Treatment beats control: ${winPct}%`);
+
+      console.log('\n   Expected Relative Lift:');
+      const liftSign = expectedRelativeLift >= 0 ? '+' : '';
+      console.log(`     ${liftSign}${formatLift(expectedRelativeLift)}%`);
+      console.log(`     95% Credible Interval: [${formatLift(relativeLiftCI[0])}%, ${formatLift(relativeLiftCI[1])}%]`);
+
+      if (source === 'computed-by-this-kit') {
+        if (relativeLiftCI[0] > 0) {
+          console.log('     ✅ Treatment is credibly better than control');
+        } else if (relativeLiftCI[1] < 0) {
+          console.log('     ❌ Control is credibly better than treatment');
+        } else {
+          console.log('     ⚠️ No credible difference detected (interval crosses zero)');
+        }
+      }
+
+      if (verbose) {
+        console.log('\n📄 Raw Flagsmith Response:');
+        console.log(JSON.stringify(results, null, 2));
+      }
+    } catch (error) {
+      console.log('\n⚠️  Could not parse results:', error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  return { success: true, experimentId };
 }
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   
-  const numVisitors = parseInt(args[0] || '100', 10);
-  const controlRate = parseFloat(args[1] || '0.1');
-  const treatmentRate = parseFloat(args[2] || '0.15');
+  // Parse CLI args: --visitors, --control-rate, --treatment-rate, --verbose
+  let numVisitors = parseInt(process.env.SIM_VISITORS || '', 10) || 1000;
+  let controlRate = parseFloat(process.env.SIM_CONTROL_RATE || '') || 0.1;
+  let treatmentRate = parseFloat(process.env.SIM_TREATMENT_RATE || '') || 0.15;
+  let verbose = false;
+  
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--visitors' || args[i] === '-v') {
+      numVisitors = parseInt(args[i + 1], 10);
+      i++;
+    } else if (args[i] === '--control-rate' || args[i] === '-c') {
+      controlRate = parseFloat(args[i + 1]);
+      i++;
+    } else if (args[i] === '--treatment-rate' || args[i] === '-t') {
+      treatmentRate = parseFloat(args[i + 1]);
+      i++;
+    } else if (args[i] === '--verbose') {
+      verbose = true;
+    }
+  }
 
   console.log('🎯 Flagsmith Traffic Simulator');
   console.log('===============================');
 
   try {
-    await simulateTraffic(numVisitors, controlRate, treatmentRate);
+    const result = await simulateTraffic(numVisitors, controlRate, treatmentRate, verbose);
     
-    const experimentId = await getExperimentId();
-    console.log(`\n🔗 View results: http://localhost:8000/project/1/environment/${DEV_ENV_KEY}/experiments/${experimentId}`);
+    if (result.success && result.experimentId) {
+      console.log(`\n🔗 View results: http://localhost:8000/project/1/environment/${DEV_ENV_KEY}/experiments/${result.experimentId}`);
+    }
+    
+    console.log('\n✅ Simulation completed successfully');
+    process.exit(0);
   } catch (error) {
     console.error('\n❌ Simulation failed:', error);
     process.exit(1);

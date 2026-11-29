@@ -7,7 +7,7 @@ export default function Home() {
     <main className="main">
       <div className="container">
         <header className="header">
-          <h1>Welcome to Toggle Wars</h1>
+          <h1>Flagsmith Experiment Starter</h1>
           <p className="subtitle">
             A Flagsmith Experimentation Starter Kit
           </p>
@@ -25,7 +25,7 @@ export default function Home() {
           <div className="experiment-info">
             <h3>How it works</h3>
             <ul>
-              <li>Flags serve <code>cta_button</code> flag with two variants: <strong>control</strong> ("Sign Up") and <strong>treatment</strong> ("Get Started Free")</li>
+              <li>Flags serve <code>cta_button</code> flag with two variants: <strong>variant_control</strong> ("Sign Up") and <strong>variant_treatment</strong> ("Get Started Free")</li>
               <li>50/50 traffic split via experiment rollout</li>
               <li>Exposure recorded automatically when flag is evaluated</li>
               <li>Conversion tracked on button click via <code>cta_click</code> event</li>
@@ -38,8 +38,11 @@ export default function Home() {
           <a href="http://localhost:8000" target="_blank" rel="noopener noreferrer">
             Flagsmith Dashboard
           </a>
-          <a href="http://localhost:8000/project/1/environment/4Aop4JA5PR8YYT2yuH64pR/experiments/1" target="_blank" rel="noopener noreferrer">
+          <a href="http://localhost:8000/project/1/environment/YOUR_DEV_ENV_KEY/experiments/1" target="_blank" rel="noopener noreferrer">
             View Experiment Results
+          </a>
+          <a href="/results">
+            View Win Probability & Lift
           </a>
         </section>
       </div>
@@ -84,50 +87,6 @@ export default function Home() {
           color: #666;
           margin-bottom: 2rem;
           line-height: 1.6;
-        }
-        .cta-container {
-          text-align: center;
-          padding: 2rem;
-          background: #f8f9fa;
-          border-radius: 12px;
-          margin-bottom: 2rem;
-        }
-        .cta-button {
-          font-size: 1.25rem;
-          padding: 1rem 2.5rem;
-          border: none;
-          border-radius: 8px;
-          cursor: pointer;
-          font-weight: 600;
-          transition: all 0.2s ease;
-          min-width: 200px;
-        }
-        .cta-button.control {
-          background: #3b82f6;
-          color: white;
-        }
-        .cta-button.control:hover {
-          background: #2563eb;
-          transform: translateY(-2px);
-          box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
-        }
-        .cta-button.treatment {
-          background: #10b981;
-          color: white;
-        }
-        .cta-button.treatment:hover {
-          background: #059669;
-          transform: translateY(-2px);
-          box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
-        }
-        .cta-button.loading {
-          background: #9ca3af;
-          cursor: not-allowed;
-        }
-        .variant-indicator {
-          margin-top: 1rem;
-          color: #666;
-          font-size: 0.9rem;
         }
         .experiment-info {
           background: #f0f4ff;

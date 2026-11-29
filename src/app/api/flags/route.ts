@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 
+export const dynamic = 'force-dynamic';
+
 const FLAGSMITH_API_URL = process.env.FLAGSMITH_CLI_API_URL || 'http://localhost:8000';
-const FLAGSMITH_API_KEY = process.env.FLAGSMITH_CLI_API_KEY || '4655009e8277a8808439c082e8cf070f7614a967';
+const FLAGSMITH_API_KEY = process.env.FLAGSMITH_CLI_API_KEY || '<your-master-api-key>';
 
 interface PaginatedResponse<T> {
   count: number;
@@ -19,7 +21,7 @@ async function apiRequest<T>(path: string): Promise<T> {
     'Authorization': `Token ${FLAGSMITH_API_KEY}`,
   };
 
-  const response = await fetch(url, { headers });
+  const response = await fetch(url, { headers, cache: 'no-store' });
 
   if (!response.ok) {
     const errorText = await response.text();

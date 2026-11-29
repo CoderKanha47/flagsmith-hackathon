@@ -1,6 +1,6 @@
 import { Flagsmith } from '@flagsmith/nodejs';
 
-const DEV_ENV_KEY = '4Aop4JA5PR8YYT2yuH64pR';
+const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMITH_ENV_KEY || 'YOUR_DEV_ENV_KEY';
 
 async function test() {
   const flagsmith = new Flagsmith({
