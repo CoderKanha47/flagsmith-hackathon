@@ -21,7 +21,7 @@ export default function Home() {
                 <span>Experiment Active</span>
               </div>
             </div>
-            
+            <div className="card-divider" />
             <CTAButton flagKey="cta_button" />
           </div>
 
@@ -124,15 +124,14 @@ export default function Home() {
           background: #FFFFFF;
           border: 1px solid #E2E8F0;
           border-radius: 16px;
-          padding: 2rem;
           box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.06);
+          overflow: hidden;
         }
         .card-header {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          margin-bottom: 1.75rem;
-          padding-bottom: 1rem;
+          padding: 1.5rem 2rem;
           border-bottom: 1px solid #E2E8F0;
         }
         .card-header h2 {
@@ -158,6 +157,10 @@ export default function Home() {
           border-radius: 50%;
           background: #16A34A;
           flex-shrink: 0;
+        }
+        .card-divider {
+          height: 1px;
+          background: #E2E8F0;
         }
         
         /* How it works */
@@ -273,13 +276,16 @@ export default function Home() {
           }
           .experiment-card,
           .how-it-works {
-            padding: 1.5rem;
             border-radius: 12px;
           }
           .card-header {
             flex-direction: column;
             align-items: flex-start;
             gap: 0.75rem;
+            padding: 1.25rem 1.5rem;
+          }
+          .how-it-works {
+            padding: 1.5rem;
           }
           .how-it-works li {
             gap: 0.875rem;
