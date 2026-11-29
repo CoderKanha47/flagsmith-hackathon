@@ -1,6 +1,11 @@
 import { Flagsmith } from '@flagsmith/nodejs';
 
-const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMITH_ENV_KEY || 'YOUR_DEV_ENV_KEY';
+const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMITH_ENV_KEY;
+
+if (!DEV_ENV_KEY) {
+  console.error('NEXT_PUBLIC_FLAGSMITH_ENV_KEY is required. Run pnpm bootstrap first.');
+  process.exit(1);
+}
 
 async function test() {
   const flagsmith = new Flagsmith({

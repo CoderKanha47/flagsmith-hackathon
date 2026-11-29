@@ -2,8 +2,21 @@ import { Flagsmith, DefaultFlag } from '@flagsmith/nodejs';
 import { parseFlagsmithResults, computeExperimentStats } from '../src/lib/stats';
 
 const FLAGSMITH_API_URL = process.env.FLAGSMITH_API_URL || 'http://localhost:8000';
-const FLAGSMITH_API_KEY = process.env.FLAGSMITH_CLI_API_KEY || '<your-master-api-key>';
-const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMITH_ENV_KEY || 'YOUR_DEV_ENV_KEY';
+const FLAGSMITH_API_KEY = process.env.FLAGSMITH_CLI_API_KEY;
+const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMITH_ENV_KEY;
+
+if (!FLAGSMITH_API_KEY) {
+  console.error('FLAGSMITH_CLI_API_KEY is required. Run pnpm bootstrap first.');
+  process.exit(1);
+}
+if (!DEV_ENV_KEY) {
+  console.error('NEXT_PUBLIC_FLAGSMITH_ENV_KEY is required. Run pnpm bootstrap first.');
+  process.exit(1);
+}
+
+// TypeScript narrows the type after the check, but we need explicit assertion for the API
+const apiKey: string = FLAGSMITH_API_KEY!;
+const devEnvKey: string = DEV_ENV_KEY!;
 
 interface PaginatedResponse<T> {
   count: number;
@@ -18,7 +31,7 @@ async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T
   const url = `${FLAGSMITH_API_URL}${path}`;
   const headers = {
     'Content-Type': 'application/json',
-    'Authorization': `Token ${FLAGSMITH_API_KEY}`,
+    'Authorization': `Token ${apiKey}`,
     ...options.headers,
   };
 
@@ -64,7 +77,7 @@ async function getAllPages<T>(path: string): Promise<T[]> {
 }
 
 async function getExperimentId(): Promise<number> {
-  const experiments = await getAllPages<any>(`/api/v1/environments/${DEV_ENV_KEY}/experiments/`);
+  const experiments = await getAllPages<any>(`/api/v1/environments/${devEnvKey}/experiments/`);
   const experiment = experiments.find((e) => e.name === 'CTA Button Experiment');
   if (!experiment) {
     throw new Error('Experiment not found');
@@ -123,7 +136,7 @@ async function simulateTraffic(
 
   // Initialize Flagsmith Node.js SDK
   const flagsmith = new Flagsmith({
-    environmentKey: DEV_ENV_KEY,
+    environmentKey: devEnvKey,
     enableEvents: true,
     apiUrl: 'http://localhost:8000/api/v1/',
     eventProcessorConfig: { eventsApiUrl: 'http://localhost:8000/api/' },
@@ -188,12 +201,12 @@ async function simulateTraffic(
 
   // Refresh and get results
   const experimentId = await getExperimentId();
-  await refreshResults(DEV_ENV_KEY, experimentId);
+  await refreshResults(devEnvKey, experimentId);
   
   // Wait for refresh
   await new Promise(resolve => setTimeout(resolve, 3000));
   
-  const results = await getResults(DEV_ENV_KEY, experimentId);
+  const results = await getResults(devEnvKey, experimentId);
   
   if (results) {
     try {
@@ -295,7 +308,7 @@ async function main(): Promise<void> {
     const result = await simulateTraffic(numVisitors, controlRate, treatmentRate, verbose);
     
     if (result.success && result.experimentId) {
-      console.log(`\n🔗 View results: http://localhost:8000/project/1/environment/${DEV_ENV_KEY}/experiments/${result.experimentId}`);
+      console.log(`\n🔗 View results: http://localhost:8000/project/1/environment/${devEnvKey}/experiments/${result.experimentId}`);
     }
     
     console.log('\n✅ Simulation completed successfully');

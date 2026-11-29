@@ -165,9 +165,13 @@ export default function Home() {
           <a href="http://localhost:8000" target="_blank" rel="noopener noreferrer" className="nav-link">
             Flagsmith Dashboard
           </a>
-          <a href="http://localhost:8000/project/1/environment/YOUR_DEV_ENV_KEY/experiments/1" target="_blank" rel="noopener noreferrer" className="nav-link">
-            Experiment Results
-          </a>
+          {process.env.NEXT_PUBLIC_EXPERIMENT_URL ? (
+            <a href={process.env.NEXT_PUBLIC_EXPERIMENT_URL} target="_blank" rel="noopener noreferrer" className="nav-link">
+              Experiment Results
+            </a>
+          ) : (
+            <span className="nav-hint">Run pnpm bootstrap first</span>
+          )}
           <a href="/results" className="nav-link">
             Win Probability & Lift
           </a>
@@ -394,7 +398,7 @@ export default function Home() {
           color: #94A3B8;
         }
         
-        /* Footer */
+/* Footer */
         .footer {
           display: flex;
           gap: 1rem;
@@ -428,6 +432,17 @@ export default function Home() {
         .nav-link:focus-visible {
           outline: none;
           box-shadow: 0 0 0 3px rgba(99, 91, 255, 0.3), 0 1px 2px rgba(15, 23, 42, 0.03);
+        }
+        .nav-hint {
+          font-size: 0.875rem;
+          font-weight: 500;
+          color: #94A3B8;
+          padding: 0.75rem 1.5rem;
+          border: 1px dashed #E2E8F0;
+          border-radius: 10px;
+          background: #F8FAFC;
+          display: inline-flex;
+          align-items: center;
         }
         
         /* Responsive */

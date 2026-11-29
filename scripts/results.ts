@@ -1,8 +1,20 @@
 import { parseFlagsmithResults, computeExperimentStats } from '../src/lib/stats';
 
 const FLAGSMITH_API_URL = process.env.FLAGSMITH_API_URL || 'http://localhost:8000';
-const FLAGSMITH_API_KEY = process.env.FLAGSMITH_CLI_API_KEY || '<your-master-api-key>';
-const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMITH_ENV_KEY || 'YOUR_DEV_ENV_KEY';
+const FLAGSMITH_API_KEY = process.env.FLAGSMITH_CLI_API_KEY;
+const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMITH_ENV_KEY;
+
+if (!FLAGSMITH_API_KEY) {
+  console.error('FLAGSMITH_CLI_API_KEY is required. Run pnpm bootstrap first.');
+  process.exit(1);
+}
+if (!DEV_ENV_KEY) {
+  console.error('NEXT_PUBLIC_FLAGSMITH_ENV_KEY is required. Run pnpm bootstrap first.');
+  process.exit(1);
+}
+
+const apiKey: string = FLAGSMITH_API_KEY!;
+const devEnvKey: string = DEV_ENV_KEY!;
 
 interface PaginatedResponse<T> {
   count: number;
@@ -17,7 +29,7 @@ async function apiRequest<T>(path: string): Promise<T> {
   const url = `${FLAGSMITH_API_URL}${path}`;
   const headers = {
     'Content-Type': 'application/json',
-    'Authorization': `Token ${FLAGSMITH_API_KEY}`,
+    'Authorization': `Token ${apiKey}`,
   };
 
   const response = await fetch(url, { headers });
@@ -56,7 +68,7 @@ async function getAllPages<T>(path: string): Promise<T[]> {
 }
 
 async function getExperimentId(): Promise<number> {
-  const experiments = await getAllPages<any>(`/api/v1/environments/${DEV_ENV_KEY}/experiments/`);
+  const experiments = await getAllPages<any>(`/api/v1/environments/${devEnvKey}/experiments/`);
   const experiment = experiments.find((e) => e.name === 'CTA Button Experiment');
   if (!experiment) {
     throw new Error('Experiment not found');
@@ -82,7 +94,7 @@ async function main(): Promise<void> {
 
   try {
     const experimentId = await getExperimentId();
-    const rawResults = await getResultsFromFlagsmith(DEV_ENV_KEY, experimentId);
+    const rawResults = await getResultsFromFlagsmith(devEnvKey, experimentId);
 
     const { control, treatment, asOf, flagsmithInference } = parseFlagsmithResults(rawResults);
 
@@ -138,7 +150,7 @@ async function main(): Promise<void> {
       }
     }
 
-    console.log(`\n🔗 Dashboard: http://localhost:8000/project/1/environment/${DEV_ENV_KEY}/experiments/${experimentId}`);
+    console.log(`\n🔗 Dashboard: http://localhost:8000/project/1/environment/${devEnvKey}/experiments/${experimentId}`);
     console.log('\n✅ Results fetched successfully');
     process.exit(0);
   } catch (error) {

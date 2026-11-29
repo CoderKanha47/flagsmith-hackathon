@@ -173,9 +173,13 @@ export default function ResultsPage() {
       </section>
 
       <div className="links">
-        <a href="http://localhost:8000/project/1/environment/YOUR_DEV_ENV_KEY/experiments/1" target="_blank" rel="noopener noreferrer">
-          View in Flagsmith Dashboard
-        </a>
+        {process.env.NEXT_PUBLIC_EXPERIMENT_URL ? (
+          <a href={process.env.NEXT_PUBLIC_EXPERIMENT_URL} target="_blank" rel="noopener noreferrer">
+            View in Flagsmith Dashboard
+          </a>
+        ) : (
+          <span style={{ color: '#64748B', fontSize: '0.875rem' }}>Run pnpm bootstrap first</span>
+        )}
         <a href="/">← Back to Home</a>
         <a href="/flags">View Flag States</a>
       </div>
