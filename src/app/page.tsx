@@ -7,127 +7,178 @@ export default function Home() {
     <main className="main">
       <div className="container">
         <header className="header">
+          <span className="label">Toggle Wars - Track 3</span>
           <h1>Flagsmith Experiment Starter</h1>
-          <p className="subtitle">
-            A Flagsmith Experimentation Starter Kit
-          </p>
+          <p className="subtitle">Self-hosted A/B testing with feature flags</p>
         </header>
 
         <section className="experiment-section">
-          <h2>CTA Button Experiment</h2>
-          <p className="experiment-description">
-            This page demonstrates an A/B test using Flagsmith Experimentation.
-            The button text below is controlled by a multivariate feature flag.
-          </p>
-          
           <CTAButton flagKey="cta_button" />
           
-          <div className="experiment-info">
+          <div className="how-it-works">
             <h3>How it works</h3>
-            <ul>
-              <li>Flags serve <code>cta_button</code> flag with two variants: <strong>variant_control</strong> ("Sign Up") and <strong>variant_treatment</strong> ("Get Started Free")</li>
-              <li>50/50 traffic split via experiment rollout</li>
-              <li>Exposure recorded automatically when flag is evaluated</li>
-              <li>Conversion tracked on button click via <code>cta_click</code> event</li>
-              <li>Events sent to self-hosted Flagsmith at <code>http://localhost:8000/api/</code></li>
-            </ul>
+            <ol>
+              <li>
+                <span className="step-number">1</span>
+                <span>Flag decides the button text — <code>variant_control</code> shows "Sign Up", <code>variant_treatment</code> shows "Get Started Free"</span>
+              </li>
+              <li>
+                <span className="step-number">2</span>
+                <span>50/50 traffic split via experiment rollout</span>
+              </li>
+              <li>
+                <span className="step-number">3</span>
+                <span>Exposure recorded automatically when flag is evaluated</span>
+              </li>
+              <li>
+                <span className="step-number">4</span>
+                <span>Click recorded as conversion via <code>cta_click</code> event sent to <code className="events-url">http://localhost:8000/api/</code></span>
+              </li>
+            </ol>
           </div>
         </section>
 
-        <section className="links">
-          <a href="http://localhost:8000" target="_blank" rel="noopener noreferrer">
+        <footer className="footer">
+          <a href="http://localhost:8000" target="_blank" rel="noopener noreferrer" className="btn-secondary">
             Flagsmith Dashboard
           </a>
-          <a href="http://localhost:8000/project/1/environment/YOUR_DEV_ENV_KEY/experiments/1" target="_blank" rel="noopener noreferrer">
-            View Experiment Results
+          <a href="http://localhost:8000/project/1/environment/YOUR_DEV_ENV_KEY/experiments/1" target="_blank" rel="noopener noreferrer" className="btn-secondary">
+            Experiment Results
           </a>
-          <a href="/results">
-            View Win Probability & Lift
+          <a href="/results" className="btn-secondary">
+            Win Probability & Lift
           </a>
-        </section>
+        </footer>
       </div>
 
       <style jsx>{`
         .main {
           min-height: 100vh;
-          padding: 2rem;
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          padding: 3rem 1.5rem;
+          background: #0E1526;
+          font-family: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
         .container {
-          max-width: 800px;
+          max-width: 900px;
           margin: 0 auto;
-          background: white;
-          border-radius: 16px;
-          padding: 3rem;
-          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
         }
         .header {
           text-align: center;
-          margin-bottom: 2rem;
+          margin-bottom: 2.5rem;
+        }
+        .label {
+          display: inline-block;
+          font-size: 0.75rem;
+          font-weight: 600;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+          color: #6837FC;
+          margin-bottom: 0.75rem;
         }
         .header h1 {
-          font-size: 2.5rem;
-          color: #1a1a2e;
-          margin-bottom: 0.5rem;
+          font-size: clamp(2rem, 5vw, 3rem);
+          font-weight: 800;
+          line-height: 1.1;
+          color: #fff;
+          margin: 0 0 0.75rem;
+          letter-spacing: -0.02em;
         }
         .subtitle {
-          font-size: 1.2rem;
-          color: #666;
+          font-size: 1.125rem;
+          color: #A9B4CC;
+          margin: 0;
+          font-weight: 400;
         }
         .experiment-section {
-          margin-bottom: 2rem;
+          margin-bottom: 2.5rem;
         }
-        .experiment-section h2 {
-          font-size: 1.5rem;
-          color: #1a1a2e;
-          margin-bottom: 0.5rem;
+        .how-it-works {
+          background: #161D31;
+          border: 1px solid #2A3350;
+          border-radius: 16px;
+          padding: 2rem;
         }
-        .experiment-description {
-          color: #666;
-          margin-bottom: 2rem;
+        .how-it-works h3 {
+          margin: 0 0 1.5rem;
+          font-size: 1.125rem;
+          font-weight: 700;
+          color: #fff;
+        }
+        .how-it-works ol {
+          margin: 0;
+          padding: 0;
+          list-style: none;
+          display: flex;
+          flex-direction: column;
+          gap: 1rem;
+        }
+        .how-it-works li {
+          display: flex;
+          gap: 1rem;
+          align-items: flex-start;
+          color: #A9B4CC;
           line-height: 1.6;
         }
-        .experiment-info {
-          background: #f0f4ff;
-          border-radius: 12px;
-          padding: 1.5rem;
+        .step-number {
+          flex-shrink: 0;
+          width: 28px;
+          height: 28px;
+          border-radius: 50%;
+          background: #6837FC;
+          color: #fff;
+          font-size: 0.75rem;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
-        .experiment-info h3 {
-          margin-top: 0;
-          margin-bottom: 1rem;
-          color: #1a1a2e;
-        }
-        .experiment-info ul {
-          margin: 0;
-          padding-left: 1.5rem;
-          color: #444;
-          line-height: 1.8;
-        }
-        .experiment-info code {
-          background: #e0e7ff;
-          padding: 0.2rem 0.4rem;
+        .how-it-works code {
+          font-family: var(--font-inter), ui-monospace, SFMono-Regular, monospace;
+          font-size: 0.875em;
+          background: rgba(104, 55, 252, 0.15);
+          color: #9B7BFF;
+          padding: 0.125rem 0.5rem;
           border-radius: 4px;
-          font-family: monospace;
         }
-        .links {
+        .how-it-works .events-url {
+          background: rgba(255, 255, 255, 0.06);
+          color: #6B7A9E;
+          font-size: 0.8125rem;
+          padding: 0.125rem 0.5rem;
+          border-radius: 4px;
+          border: 1px solid #2A3350;
+        }
+        .footer {
           display: flex;
           gap: 1rem;
           justify-content: center;
           flex-wrap: wrap;
+          padding-top: 1.5rem;
+          border-top: 1px solid #2A3350;
         }
-        .links a {
-          display: inline-block;
+        .btn-secondary {
+          font-size: 0.875rem;
+          font-weight: 600;
           padding: 0.75rem 1.5rem;
-          background: #667eea;
-          color: white;
-          text-decoration: none;
+          border: 1px solid #2A3350;
           border-radius: 8px;
-          font-weight: 500;
-          transition: background 0.2s;
+          cursor: pointer;
+          transition: all 0.15s ease;
+          background: transparent;
+          color: #A9B4CC;
+          text-decoration: none;
+          display: inline-flex;
+          align-items: center;
         }
-        .links a:hover {
-          background: #5a6fd6;
+        .btn-secondary:hover {
+          background: rgba(255, 255, 255, 0.04);
+          border-color: #3A4568;
+          color: #fff;
+          text-decoration: none;
+        }
+        .btn-secondary:focus-visible {
+          outline: none;
+          box-shadow: 0 0 0 3px rgba(104, 55, 252, 0.3);
         }
       `}</style>
     </main>
