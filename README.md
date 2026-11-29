@@ -12,8 +12,6 @@
 |---------------------|-----------|--------------|
 | ![Experiment Dashboard](docs/images/experiment-dashboard.png) | ![Demo Page](docs/images/demo-page.png) | ![Results Page](docs/images/results-page.png) |
 
-*Images are placeholders - add screenshots to `docs/images/`*
-
 **Demo video:** [Watch the demo](VIDEO_URL_HERE)
 
 ---
