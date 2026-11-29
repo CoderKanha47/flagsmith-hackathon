@@ -12,7 +12,7 @@
 |---------------------|-----------|--------------|
 | ![Experiment Dashboard](docs/images/experiment-dashboard.png) | ![Demo Page](docs/images/demo-page.png) | ![Results Page](docs/images/results-page.png) |
 
-**Demo video:** [Watch the demo](VIDEO_URL_HERE)
+**Demo video:** [Watch the demo](https://youtu.be/VPyeC9_WE6k)
 
 ---
 
