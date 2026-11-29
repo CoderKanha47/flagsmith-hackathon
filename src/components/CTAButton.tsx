@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { getExperimentFlag, trackEvent, flushEvents, getFlagsmithClient, identifyUser } from '@/lib/flagsmith';
+import { getExperimentFlag, trackEvent, flushEvents, getFlagsmithClient } from '@/lib/flagsmith';
 
 interface CTAButtonProps {
   flagKey?: string;
@@ -15,6 +15,7 @@ export function CTAButton({ flagKey = 'cta_button', onConversion, onNewVisitor }
   const [error, setError] = useState<string | null>(null);
   const [conversionRecorded, setConversionRecorded] = useState(false);
   const [userId, setUserId] = useState(() => `user_${Math.random().toString(36).substring(2, 15)}`);
+  const [ctaHover, setCtaHover] = useState(false);
 
   const loadFlag = useCallback(async () => {
     try {
@@ -64,21 +65,73 @@ export function CTAButton({ flagKey = 'cta_button', onConversion, onNewVisitor }
     onNewVisitor?.();
   };
 
+  // Base container style
+  const containerStyle: React.CSSProperties = {
+    padding: '32px',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '20px',
+    width: '100%',
+    maxWidth: '420px',
+    margin: '0 auto',
+  };
+
+  // Loading state
   if (loading) {
     return (
-      <div className="cta-container">
-        <button className="cta-button loading" disabled>
+      <div style={containerStyle}>
+        <button
+          disabled
+          style={{
+            minHeight: '56px',
+            padding: '0 40px',
+            fontSize: '18px',
+            fontWeight: 700,
+            color: '#fff',
+            background: '#E2E8F0',
+            border: 'none',
+            borderRadius: '12px',
+            cursor: 'not-allowed',
+          }}
+        >
           Loading…
         </button>
       </div>
     );
   }
 
+  // Error state
   if (error) {
     return (
-      <div className="cta-container">
-        <p className="error-message">{error}</p>
-        <button className="btn-secondary" onClick={handleNewVisitor}>
+      <div style={containerStyle}>
+        <p style={{
+          padding: '16px 24px',
+          background: '#FEF2F2',
+          border: '1px solid #FECACA',
+          borderRadius: '10px',
+          color: '#DC2626',
+          fontWeight: 500,
+          fontSize: '14px',
+          textAlign: 'center',
+          maxWidth: '400px',
+          margin: 0,
+        }}>
+          {error}
+        </p>
+        <button
+          onClick={handleNewVisitor}
+          style={{
+            background: '#fff',
+            color: '#374151',
+            border: '1px solid #D1D5DB',
+            borderRadius: '10px',
+            padding: '10px 20px',
+            fontSize: '14px',
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
           Try Again
         </button>
       </div>
@@ -89,163 +142,109 @@ export function CTAButton({ flagKey = 'cta_button', onConversion, onNewVisitor }
   const buttonText = isControl ? 'Sign Up' : 'Get Started Free';
   const variantLabel = variant || 'unknown';
 
+  const ctaStyle: React.CSSProperties = {
+    minHeight: '56px',
+    padding: '0 40px',
+    fontSize: '18px',
+    fontWeight: 700,
+    color: '#fff',
+    background: ctaHover ? '#5A2BE0' : '#6837FC',
+    border: 'none',
+    borderRadius: '12px',
+    cursor: 'pointer',
+    boxShadow: '0 8px 24px rgba(104,55,252,0.35)',
+    transition: 'all 0.15s ease',
+    transform: ctaHover ? 'translateY(-1px)' : 'translateY(0)',
+  };
+
+  const isTreatment = variant === 'variant_treatment';
+  const variantPillStyle: React.CSSProperties = {
+    display: 'inline-block',
+    padding: '4px 12px',
+    borderRadius: '999px',
+    fontSize: '14px',
+    fontWeight: 600,
+    fontFamily: 'ui-monospace, SFMono-Regular, monospace',
+    background: '#EEF2FF',
+    color: '#635BFF',
+  };
+
+  const conversionStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '8px',
+    padding: '10px 16px',
+    background: '#ECFDF5',
+    color: '#065F46',
+    borderRadius: '10px',
+    fontWeight: 600,
+    fontSize: '14px',
+    animation: 'slideIn 0.2s ease',
+  };
+
+  const newVisitorButtonStyle: React.CSSProperties = {
+    background: '#fff',
+    color: '#374151',
+    border: '1px solid #D1D5DB',
+    borderRadius: '10px',
+    padding: '10px 20px',
+    fontSize: '14px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    transition: 'all 0.15s ease',
+  };
+
+  const captionStyle: React.CSSProperties = {
+    fontSize: '12px',
+    color: '#6B7280',
+    margin: 0,
+    textAlign: 'center',
+  };
+
   return (
-    <div className="cta-container">
-      <button 
-        className="cta-button"
+    <div style={containerStyle}>
+      <button
+        style={ctaStyle}
         onClick={handleClick}
+        onMouseEnter={() => setCtaHover(true)}
+        onMouseLeave={() => setCtaHover(false)}
         data-variant={variantLabel}
       >
         {buttonText}
       </button>
-      <div className="variant-badge">
-        <span className="variant-label">Currently assigned</span>
-        <span className="variant-value">{variantLabel}</span>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <span style={{ fontSize: '14px', fontWeight: 500, color: '#374151' }}>You are seeing:</span>
+        <span style={variantPillStyle}>{variantLabel}</span>
       </div>
+
       {conversionRecorded && (
-        <p className="conversion-message">
-          <svg className="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
+        <p style={conversionStyle}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
             <polyline points="20 6 9 17 4 12" />
           </svg>
           Conversion recorded (cta_click sent to Flagsmith)
         </p>
       )}
-      <button className="btn-secondary" onClick={handleNewVisitor}>
-        New Visitor
-      </button>
+
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', width: '100%' }}>
+        <button
+          style={newVisitorButtonStyle}
+          onClick={handleNewVisitor}
+          onMouseEnter={(e) => { e.currentTarget.style.background = '#F9FAFB'; e.currentTarget.style.borderColor = '#9CA3AF'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = '#fff'; e.currentTarget.style.borderColor = '#D1D5DB'; }}
+        >
+          New Visitor
+        </button>
+        <p style={captionStyle}>Simulates a different visitor</p>
+      </div>
+
+      <style jsx global>{`
+        @keyframes slideIn {
+          from { opacity: 0; transform: translateY(-6px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
     </div>
   );
 }
-
-<style jsx>{`
-  .cta-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-    width: 100%;
-    max-width: 420px;
-    margin: 0 auto;
-  }
-  .cta-button {
-    /* Explicit reset to prevent browser defaults */
-    all: unset;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1rem;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    padding: 12px 24px;
-    min-height: 48px;
-    min-width: 240px;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    background: #635BFF;
-    color: #fff;
-    box-shadow: 0 2px 8px rgba(99, 91, 255, 0.25), 0 1px 3px rgba(99, 91, 255, 0.15);
-  }
-  .cta-button:hover:not(:disabled) {
-    background: #5145E5;
-    transform: translateY(-1px);
-    box-shadow: 0 6px 20px rgba(99, 91, 255, 0.3), 0 2px 6px rgba(99, 91, 255, 0.15);
-  }
-  .cta-button:active:not(:disabled) {
-    transform: translateY(0);
-    background: #4A3FDB;
-  }
-  .cta-button:focus-visible {
-    box-shadow: 0 0 0 3px rgba(99, 91, 255, 0.4), 0 2px 8px rgba(99, 91, 255, 0.25);
-  }
-  .cta-button.loading {
-    background: #E2E8F0;
-    color: #94A3B8;
-    cursor: not-allowed;
-    box-shadow: none;
-  }
-  .variant-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.375rem 0.875rem;
-    background: #EEF2FF;
-    border-radius: 9999px;
-    font-size: 0.8125rem;
-    color: #635BFF;
-    font-weight: 500;
-  }
-  .variant-label {
-    color: #64748B;
-    font-weight: 500;
-  }
-  .variant-value {
-    font-family: var(--font-inter), ui-monospace, SFMono-Regular, monospace;
-    font-weight: 600;
-    color: #635BFF;
-  }
-  .conversion-message {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.625rem 1rem;
-    background: #ECFDF5;
-    border: 1px solid #86EFAC;
-    border-radius: 10px;
-    color: #16A34A;
-    font-weight: 600;
-    font-size: 0.8125rem;
-    animation: slideIn 0.2s ease;
-  }
-  .check-icon {
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
-  }
-  .error-message {
-    padding: 0.875rem 1.25rem;
-    background: #FEF2F2;
-    border: 1px solid #FECACA;
-    border-radius: 10px;
-    color: #DC2626;
-    font-weight: 500;
-    font-size: 0.875rem;
-    text-align: center;
-    max-width: 400px;
-  }
-  .btn-secondary {
-    /* Explicit reset to prevent browser defaults */
-    all: unset;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.875rem;
-    font-weight: 600;
-    padding: 9px 18px;
-    border: 1px solid #CBD5E1;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    background: #FFFFFF;
-    color: #334155;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-  }
-  .btn-secondary:hover:not(:disabled) {
-    background: #F8FAFC;
-    border-color: #94A3B8;
-    color: #635BFF;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-  }
-  .btn-secondary:active:not(:disabled) {
-    background: #F1F5F9;
-    transform: translateY(0);
-  }
-  .btn-secondary:focus-visible {
-    box-shadow: 0 0 0 3px rgba(99, 91, 255, 0.3), 0 1px 2px rgba(15, 23, 42, 0.03);
-  }
-  @keyframes slideIn {
-    from { opacity: 0; transform: translateY(-6px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-`}</style>

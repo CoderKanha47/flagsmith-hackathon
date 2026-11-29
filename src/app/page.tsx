@@ -1,8 +1,72 @@
 'use client';
 
+import { useEffect, useState, useCallback } from 'react';
 import { CTAButton } from '@/components/CTAButton';
 
+interface ExperimentResults {
+  control: {
+    variant: string;
+    exposures: number;
+    conversions: number;
+    conversionRate: number;
+  };
+  treatment: {
+    variant: string;
+    exposures: number;
+    conversions: number;
+    conversionRate: number;
+  };
+  chanceTreatmentBeatsControl: number;
+  expectedRelativeLift: number;
+  relativeLiftCI: [number, number];
+  source: 'flagsmith' | 'computed-by-this-kit';
+  asOf: string;
+}
+
 export default function Home() {
+  const [results, setResults] = useState<ExperimentResults | null>(null);
+  const [resultsError, setResultsError] = useState<string | null>(null);
+  const [loadingResults, setLoadingResults] = useState(true);
+  const [lastConversionTrigger, setLastConversionTrigger] = useState(0);
+
+  const fetchResults = useCallback(async () => {
+    try {
+      const response = await fetch('/api/results', { cache: 'no-store' });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const data: ExperimentResults = await response.json();
+      setResults(data);
+      setResultsError(null);
+    } catch {
+      setResultsError('Results unavailable - is Flagsmith running?');
+      setResults(null);
+    } finally {
+      setLoadingResults(false);
+    }
+  }, []);
+
+  // Initial fetch and 15-second interval
+  useEffect(() => {
+    fetchResults();
+    const interval = setInterval(fetchResults, 15000);
+    return () => clearInterval(interval);
+  }, [fetchResults]);
+
+  // Refresh after conversion
+  useEffect(() => {
+    if (lastConversionTrigger) {
+      fetchResults();
+    }
+  }, [lastConversionTrigger, fetchResults]);
+
+  const handleConversion = useCallback(() => {
+    setLastConversionTrigger(Date.now());
+  }, []);
+
+  const formatPercent = (value: number) => (value * 100).toFixed(2);
+  const formatWinProb = (value: number) => (value * 100).toFixed(1);
+
   return (
     <main className="main">
       <div className="container">
@@ -22,41 +86,78 @@ export default function Home() {
               </div>
             </div>
             <div className="card-divider" />
-            <CTAButton flagKey="cta_button" />
+            <CTAButton flagKey="cta_button" onConversion={handleConversion} />
           </div>
 
-          <div className="how-it-works">
-            <h3>How it works</h3>
-            <ol>
-              <li>
-                <span className="step-number" aria-hidden="true">1</span>
-                <div className="step-content">
-                  <strong>Feature Flag Assignment</strong>
-                  <p>The flag determines the button text — <code>variant_control</code> shows "Sign Up", while <code>variant_treatment</code> shows "Get Started Free".</p>
+          <div className="results-card">
+            <div className="card-header">
+              <h2>Live Results</h2>
+              {loadingResults && <span className="loading-indicator">Refreshing…</span>}
+            </div>
+            <div className="card-divider" />
+            
+            {resultsError && !results && (
+              <div className="results-error">
+                {resultsError}
+              </div>
+            )}
+
+            {results && (
+              <>
+                <div className="results-table-container">
+                  <table className="results-table">
+                    <thead>
+                      <tr>
+                        <th>Variant</th>
+                        <th>Exposures</th>
+                        <th>Conversions</th>
+                        <th>Conversion Rate</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>
+                          <span className="variant-name control">Control</span>
+                        </td>
+                        <td className="number">{results.control.exposures.toLocaleString()}</td>
+                        <td className="number">{results.control.conversions.toLocaleString()}</td>
+                        <td className="rate">{formatPercent(results.control.conversionRate)}%</td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <span className="variant-name treatment">Treatment</span>
+                        </td>
+                        <td className="number">{results.treatment.exposures.toLocaleString()}</td>
+                        <td className="number">{results.treatment.conversions.toLocaleString()}</td>
+                        <td className="rate">{formatPercent(results.treatment.conversionRate)}%</td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
-              </li>
-              <li>
-                <span className="step-number" aria-hidden="true">2</span>
-                <div className="step-content">
-                  <strong>50/50 Traffic Split</strong>
-                  <p>Visitors are distributed between both variants through experiment rollout.</p>
+
+                <div className="win-prob-section">
+                  <div className="win-prob-header">
+                    <span>Treatment Win Probability</span>
+                    <span className="win-prob-value">{formatWinProb(results.chanceTreatmentBeatsControl)}%</span>
+                  </div>
+                  <div className="progress-bar">
+                    <div 
+                      className="progress-fill" 
+                      style={{ width: `${results.chanceTreatmentBeatsControl * 100}%` }}
+                    />
+                  </div>
                 </div>
-              </li>
-              <li>
-                <span className="step-number" aria-hidden="true">3</span>
-                <div className="step-content">
-                  <strong>Exposure Tracking</strong>
-                  <p>Exposure is recorded automatically when the feature flag is evaluated.</p>
+
+                <div className="results-meta">
+                  <span className="source-badge">
+                    Source: {results.source === 'flagsmith' ? 'Flagsmith' : 'Computed by this kit'}
+                  </span>
+                  <span className="as-of">
+                    As of: {new Date(results.asOf).toLocaleString()}
+                  </span>
                 </div>
-              </li>
-              <li>
-                <span className="step-number" aria-hidden="true">4</span>
-                <div className="step-content">
-                  <strong>Conversion Tracking</strong>
-                  <p>CTA clicks are recorded through the <code>cta_click</code> event sent to the existing backend API.</p>
-                </div>
-              </li>
-            </ol>
+              </>
+            )}
           </div>
         </section>
 
@@ -80,7 +181,7 @@ export default function Home() {
           font-family: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
         .container {
-          max-width: 900px;
+          max-width: 760px;
           margin: 0 auto;
           padding: 4rem 1.5rem 5rem;
         }
@@ -117,10 +218,11 @@ export default function Home() {
         .experiment-section {
           display: flex;
           flex-direction: column;
-          gap: 2rem;
+          gap: 1.5rem;
           margin-bottom: 3rem;
         }
-        .experiment-card {
+        .experiment-card,
+        .results-card {
           background: #FFFFFF;
           border: 1px solid #E2E8F0;
           border-radius: 16px;
@@ -158,76 +260,138 @@ export default function Home() {
           background: #16A34A;
           flex-shrink: 0;
         }
+        .loading-indicator {
+          font-size: 0.75rem;
+          font-weight: 500;
+          color: #635BFF;
+          padding: 0.375rem 0.75rem;
+          background: #EEF2FF;
+          border-radius: 9999px;
+        }
         .card-divider {
           height: 1px;
           background: #E2E8F0;
         }
         
-        /* How it works */
-        .how-it-works {
-          background: #FFFFFF;
-          border: 1px solid #E2E8F0;
-          border-radius: 16px;
+        /* Results */
+        .results-error {
           padding: 2rem;
-          box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.06);
+          text-align: center;
+          color: #DC2626;
+          font-weight: 500;
+          font-size: 0.875rem;
         }
-        .how-it-works h3 {
-          font-size: 1.125rem;
-          font-weight: 700;
+        .results-table-container {
+          padding: 1.5rem 2rem;
+          overflow-x: auto;
+        }
+        .results-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 0.875rem;
+        }
+        .results-table th {
+          text-align: left;
+          padding: 0.75rem 1rem;
+          font-weight: 600;
+          color: #64748B;
+          border-bottom: 1px solid #E2E8F0;
+          font-size: 0.75rem;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+        }
+        .results-table td {
+          padding: 1rem;
+          border-bottom: 1px solid #E2E8F0;
           color: #0F172A;
-          margin: 0 0 1.5rem;
         }
-        .how-it-works ol {
-          margin: 0;
-          padding: 0;
-          list-style: none;
-          display: flex;
-          flex-direction: column;
-          gap: 1.5rem;
+        .results-table tr:last-child td {
+          border-bottom: none;
         }
-        .how-it-works li {
-          display: flex;
-          gap: 1rem;
-          align-items: flex-start;
-        }
-        .step-number {
-          flex-shrink: 0;
-          width: 32px;
-          height: 32px;
-          border-radius: 50%;
-          background: #EEF2FF;
-          color: #635BFF;
-          font-size: 0.8125rem;
-          font-weight: 700;
-          display: flex;
+        .variant-name {
+          display: inline-flex;
           align-items: center;
-          justify-content: center;
+          gap: 0.5rem;
+          font-weight: 600;
         }
-        .step-content {
-          flex: 1;
-          min-width: 0;
+        .variant-name::before {
+          content: '';
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
         }
-        .step-content strong {
-          display: block;
-          font-size: 0.9375rem;
+        .variant-name.control::before {
+          background: #F87171;
+        }
+        .variant-name.treatment::before {
+          background: #4ADE80;
+        }
+        .number {
+          font-family: var(--font-inter), ui-monospace, SFMono-Regular, monospace;
+          font-weight: 500;
+        }
+        .rate {
+          font-family: var(--font-inter), ui-monospace, SFMono-Regular, monospace;
+          font-weight: 600;
+          color: #635BFF;
+        }
+        
+        .win-prob-section {
+          padding: 1.5rem 2rem;
+          border-top: 1px solid #E2E8F0;
+          background: #F8FAFC;
+        }
+        .win-prob-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 0.75rem;
+        }
+        .win-prob-header span:first-child {
           font-weight: 600;
           color: #0F172A;
-          margin-bottom: 0.375rem;
-        }
-        .step-content p {
-          margin: 0;
           font-size: 0.875rem;
-          line-height: 1.6;
+        }
+        .win-prob-value {
+          font-family: var(--font-inter), ui-monospace, SFMono-Regular, monospace;
+          font-size: 1.5rem;
+          font-weight: 700;
+          color: #635BFF;
+        }
+        .progress-bar {
+          height: 6px;
+          background: #E2E8F0;
+          border-radius: 3px;
+          overflow: hidden;
+        }
+        .progress-fill {
+          height: 100%;
+          background: #635BFF;
+          border-radius: 3px;
+          transition: width 0.3s ease;
+        }
+        
+        .results-meta {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 1rem 2rem;
+          border-top: 1px solid #E2E8F0;
+          font-size: 0.75rem;
           color: #64748B;
         }
-        .how-it-works code {
-          font-family: var(--font-inter), ui-monospace, SFMono-Regular, monospace;
-          font-size: 0.8125em;
+        .source-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.375rem;
+          padding: 0.25rem 0.625rem;
           background: #EEF2FF;
           color: #635BFF;
-          padding: 0.125rem 0.5rem;
-          border-radius: 4px;
+          border-radius: 9999px;
           font-weight: 500;
+        }
+        .as-of {
+          color: #94A3B8;
         }
         
         /* Footer */
@@ -275,7 +439,7 @@ export default function Home() {
             margin-bottom: 2rem;
           }
           .experiment-card,
-          .how-it-works {
+          .results-card {
             border-radius: 12px;
           }
           .card-header {
@@ -284,16 +448,17 @@ export default function Home() {
             gap: 0.75rem;
             padding: 1.25rem 1.5rem;
           }
-          .how-it-works {
-            padding: 1.5rem;
+          .results-table-container {
+            padding: 1rem 1.5rem;
           }
-          .how-it-works li {
-            gap: 0.875rem;
+          .win-prob-section {
+            padding: 1rem 1.5rem;
           }
-          .step-number {
-            width: 28px;
-            height: 28px;
-            font-size: 0.75rem;
+          .results-meta {
+            flex-direction: column;
+            gap: 0.5rem;
+            text-align: center;
+            padding: 1rem 1.5rem;
           }
           .footer {
             flex-direction: column;
