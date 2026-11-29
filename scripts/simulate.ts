@@ -80,12 +80,19 @@ async function getAllPages<T>(path: string): Promise<T[]> {
 }
 
 async function getExperimentId(): Promise<number> {
-  const experiments = await getAllPages<any>(`/api/v1/environments/${devEnvKey}/experiments/`);
-  const experiment = experiments.find((e) => e.name === 'CTA Button Experiment');
-  if (!experiment) {
-    throw new Error('Experiment not found');
+  try {
+    const experiments = await getAllPages<any>(`/api/v1/environments/${devEnvKey}/experiments/`);
+    const experiment = experiments.find((e) => e.name === 'CTA Button Experiment');
+    if (!experiment) {
+      throw new Error('Experiment not found');
+    }
+    return experiment.id;
+  } catch (error) {
+    console.log('\n⚠️  Could not fetch experiment from API:', error instanceof Error ? error.message : String(error));
+    console.log(`\n🔗 View experiment in the Flagsmith dashboard at:`);
+    console.log(`   http://localhost:8000/project/1/environment/${devEnvKey}/experiments/1`);
+    throw error;
   }
-  return experiment.id;
 }
 
 async function refreshResults(envKey: string, experimentId: number): Promise<void> {
@@ -132,7 +139,7 @@ async function simulateTraffic(
   controlConversionRate: number,
   treatmentConversionRate: number,
   verbose = false
-): Promise<{ success: boolean; experimentId?: number }> {
+): Promise<{ success: boolean; experimentId?: number | null }> {
   console.log(`\n🚀 Simulating ${numVisitors} visitors...`);
   console.log(`   Control conversion rate: ${(controlConversionRate * 100).toFixed(1)}%`);
   console.log(`   Treatment conversion rate: ${(treatmentConversionRate * 100).toFixed(1)}%`);
@@ -194,12 +201,31 @@ async function simulateTraffic(
   console.log('\n⏳ Waiting for events to be processed...');
   await new Promise(resolve => setTimeout(resolve, 5000));
 
-  const experimentId = await getExperimentId();
-  await refreshResults(devEnvKey, experimentId);
+  let experimentId: number | null = null;
+  let results: any = null;
   
-  await new Promise(resolve => setTimeout(resolve, 3000));
+  try {
+    experimentId = await getExperimentId();
+    await refreshResults(devEnvKey, experimentId);
+    
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    
+    if (experimentId) {
+      try {
+        results = await getResults(devEnvKey, experimentId);
+      } catch (error) {
+        console.log('\n⚠️  Could not fetch results from API:', error instanceof Error ? error.message : String(error));
+      }
+    }
+  } catch (error) {
+    console.log('\n⚠️  Could not fetch experiment from API:', error instanceof Error ? error.message : String(error));
+    console.log(`\n🔗 View experiment in the Flagsmith dashboard at:`);
+    console.log(`   http://localhost:8000/project/1/environment/${devEnvKey}/experiments/1`);
+  }
   
-  const results = await getResults(devEnvKey, experimentId);
+  if (experimentId) {
+    console.log(`\n🔗 View results: http://localhost:8000/project/1/environment/${devEnvKey}/experiments/${experimentId}`);
+  }
   
   if (results) {
     try {

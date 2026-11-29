@@ -3,9 +3,9 @@ import { parseFlagsmithResults, computeExperimentStats } from '@/lib/stats';
 
 export const dynamic = 'force-dynamic';
 
-const FLAGSMITH_API_URL = process.env.FLAGSMITH_CLI_API_URL || 'http://localhost:8000';
-const FLAGSMITH_API_KEY = process.env.FLAGSMITH_CLI_API_KEY;
-const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMITH_ENV_KEY;
+const FLAGSMISH_API_URL = process.env.FLAGSMISH_CLI_API_URL || 'http://localhost:8000';
+const FLAGSMISH_API_KEY = process.env.FLAGSMISH_CLI_API_KEY;
+const DEV_ENV_KEY = process.env.NEXT_PUBLIC_FLAGSMISH_ENV_KEY;
 
 interface PaginatedResponse<T> {
   count: number;
@@ -17,17 +17,17 @@ interface PaginatedResponse<T> {
 type ListResponse<T> = PaginatedResponse<T> | T[];
 
 async function apiRequest<T>(path: string): Promise<T> {
-  const apiKey = process.env.FLAGSMITH_CLI_API_KEY;
-  const devEnvKey = process.env.NEXT_PUBLIC_FLAGSMITH_ENV_KEY;
+  const apiKey = process.env.FLAGSMISH_CLI_API_KEY;
+  const devEnvKey = process.env.NEXT_PUBLIC_FLAGSMISH_ENV_KEY;
   
   if (!apiKey) {
-    throw new Error('FLAGSMITH_CLI_API_KEY is required');
+    throw new Error('FLAGSMISH_CLI_API_KEY is required');
   }
   if (!devEnvKey) {
-    throw new Error('NEXT_PUBLIC_FLAGSMITH_ENV_KEY is required');
+    throw new Error('NEXT_PUBLIC_FLAGSMISH_ENV_KEY is required');
   }
 
-  const url = `${FLAGSMITH_API_URL}${path}`;
+  const url = `${FLAGSMISH_API_URL}${path}`;
   const headers = {
     'Content-Type': 'application/json',
     'Authorization': `Token ${apiKey}`,
@@ -69,9 +69,9 @@ async function getAllPages<T>(path: string): Promise<T[]> {
 }
 
 async function getExperimentId(): Promise<number> {
-  const devEnvKey = process.env.NEXT_PUBLIC_FLAGSMITH_ENV_KEY;
+  const devEnvKey = process.env.NEXT_PUBLIC_FLAGSMISH_ENV_KEY;
   if (!devEnvKey) {
-    throw new Error('NEXT_PUBLIC_FLAGSMITH_ENV_KEY is required');
+    throw new Error('NEXT_PUBLIC_FLAGSMISH_ENV_KEY is required');
   }
   const experiments = await getAllPages<any>(`/api/v1/environments/${devEnvKey}/experiments/`);
   const experiment = experiments.find((e) => e.name === 'CTA Button Experiment');
@@ -81,21 +81,45 @@ async function getExperimentId(): Promise<number> {
   return experiment.id;
 }
 
-async function getResultsFromFlagsmith(envKey: string, experimentId: number): Promise<any> {
+async function getResultsFromFlagsmith(envKey: string, experimentId: number, forceRefresh = false): Promise<any> {
+  if (forceRefresh) {
+    // Trigger refresh first
+    try {
+      const apiKey = process.env.FLAGSMISH_CLI_API_KEY;
+      const devEnvKey = process.env.NEXT_PUBLIC_FLAGSMISH_ENV_KEY;
+      if (apiKey && devEnvKey) {
+        await fetch(`${FLAGSMISH_API_URL}/api/v1/environments/${envKey}/experiments/${experimentId}/results/refresh/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Token ${apiKey}`,
+          },
+        });
+        // Wait a bit for refresh to process
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+    } catch {
+      // Ignore refresh errors
+    }
+  }
+  
   return apiRequest<any>(`/api/v1/environments/${envKey}/experiments/${experimentId}/results/`);
 }
 
-export async function GET() {
-  const devEnvKey = process.env.NEXT_PUBLIC_FLAGSMITH_ENV_KEY;
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const force = searchParams.get('force') === '1';
+  
+  const devEnvKey = process.env.NEXT_PUBLIC_FLAGSMISH_ENV_KEY;
   if (!devEnvKey) {
-    return NextResponse.json({ error: 'NEXT_PUBLIC_FLAGSMITH_ENV_KEY is required' }, { status: 500 });
+    return NextResponse.json({ error: 'NEXT_PUBLIC_FLAGSMISH_ENV_KEY is required' }, { status: 500 });
   }
   
-  console.log('[API Results] Fetching experiment results...');
+  console.log('[API Results] Fetching experiment results...', force ? '(forced)' : '');
   try {
     const experimentId = await getExperimentId();
     console.log('[API Results] Experiment ID:', experimentId);
-    const rawResults = await getResultsFromFlagsmith(devEnvKey, experimentId);
+    const rawResults = await getResultsFromFlagsmith(devEnvKey, experimentId, force);
     console.log('[API Results] Raw results asOf:', rawResults?.results?.as_of);
 
     const { control, treatment, asOf, flagsmithInference } = parseFlagsmithResults(rawResults);
@@ -146,7 +170,7 @@ export async function GET() {
       asOf,
     });
   } catch (error) {
-    console.error('Results API error:', error);
+    console.error('[API Results] Error:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }

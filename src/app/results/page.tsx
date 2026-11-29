@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 
 interface VariantData {
   variant: string;
@@ -23,28 +23,35 @@ export default function ResultsPage() {
   const [data, setData] = useState<ResultsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
 
-  useEffect(() => {
-    async function loadResults() {
-      try {
-        setLoading(true);
-        const response = await fetch('/api/results');
-        if (!response.ok) {
-          throw new Error('Failed to fetch results');
-        }
-        const result = await response.json();
-        setData(result);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Unknown error');
-      } finally {
-        setLoading(false);
+  const loadResults = useCallback(async (force = false) => {
+    try {
+      setLoading(true);
+      const response = await fetch(`/api/results${force ? '?force=1' : ''}`, { cache: 'no-store' });
+      if (!response.ok) {
+        throw new Error('Failed to fetch results');
       }
+      const result = await response.json();
+      setData(result);
+      setError(null);
+      if (force) {
+        setLastRefresh(new Date());
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unknown error');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
-
-    loadResults();
   }, []);
 
-  if (loading) {
+  useEffect(() => {
+    loadResults();
+  }, [loadResults]);
+
+  if (loading && !data) {
     return (
       <div className="container">
         <h1>Experiment Results</h1>
@@ -58,6 +65,9 @@ export default function ResultsPage() {
       <div className="container">
         <h1>Experiment Results</h1>
         <p className="error">Error: {error}</p>
+        <button className="btn-primary" onClick={() => { setRefreshing(true); loadResults(true); }}>
+          Try Again
+        </button>
       </div>
     );
   }
@@ -92,6 +102,20 @@ export default function ResultsPage() {
             : '🧮 Source: Computed by this kit (Bayesian Beta-Binomial)'}
         </span>
         <span className="as-of">As of: {new Date(asOf).toLocaleString()}</span>
+      </div>
+
+      <div className="refresh-section">
+        <button 
+          className="btn-secondary" 
+          onClick={() => { setRefreshing(true); loadResults(true); }}
+          disabled={refreshing}
+        >
+          {refreshing ? 'Refreshing…' : 'Manual Refresh'}
+        </button>
+        {lastRefresh && (
+          <span className="last-refresh">Last manual refresh: {lastRefresh.toLocaleTimeString()}</span>
+        )}
+        <p className="refresh-hint">Flagsmith results refresh is rate-limited (once per 5 min). Manual refreshes are queued.</p>
       </div>
 
       <section className="results-table-section">
@@ -173,13 +197,9 @@ export default function ResultsPage() {
       </section>
 
       <div className="links">
-        {process.env.NEXT_PUBLIC_EXPERIMENT_URL ? (
-          <a href={process.env.NEXT_PUBLIC_EXPERIMENT_URL} target="_blank" rel="noopener noreferrer">
-            View in Flagsmith Dashboard
-          </a>
-        ) : (
-          <span style={{ color: '#64748B', fontSize: '0.875rem' }}>Run pnpm bootstrap first</span>
-        )}
+        <a href="http://localhost:8000/project/1/environment/YOUR_DEV_ENV_KEY/experiments/1" target="_blank" rel="noopener noreferrer">
+          View in Flagsmith Dashboard
+        </a>
         <a href="/">← Back to Home</a>
         <a href="/flags">View Flag States</a>
       </div>
@@ -189,7 +209,7 @@ export default function ResultsPage() {
           max-width: 900px;
           margin: 0 auto;
           padding: 2rem;
-          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          font-family: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
         header {
           text-align: center;
@@ -211,7 +231,7 @@ export default function ResultsPage() {
           padding: 1rem;
           background: #f0f4ff;
           border-radius: 8px;
-          margin-bottom: 2rem;
+          margin-bottom: 1.5rem;
           flex-wrap: wrap;
           gap: 1rem;
         }
@@ -232,6 +252,46 @@ export default function ResultsPage() {
         .as-of {
           color: #666;
           font-size: 0.9rem;
+        }
+        .refresh-section {
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          flex-wrap: wrap;
+          margin-bottom: 2rem;
+          padding: 1rem;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          border-radius: 10px;
+        }
+        .btn-secondary {
+          font-size: 0.875rem;
+          font-weight: 600;
+          padding: 0.625rem 1.25rem;
+          border: 1px solid #e2e8f0;
+          border-radius: 8px;
+          cursor: pointer;
+          transition: all 0.15s ease;
+          background: #fff;
+          color: #334155;
+        }
+        .btn-secondary:hover:not(:disabled) {
+          background: #f8fafc;
+          border-color: #cbd5e1;
+          color: #635bff;
+        }
+        .btn-secondary:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+        .last-refresh {
+          font-size: 0.8125rem;
+          color: #64748b;
+        }
+        .refresh-hint {
+          font-size: 0.75rem;
+          color: #94a3b8;
+          margin: 0;
         }
         section {
           margin-bottom: 2rem;
@@ -275,11 +335,11 @@ export default function ResultsPage() {
           color: #10b981;
         }
         .number {
-          font-family: monospace;
+          font-family: var(--font-inter), ui-monospace, SFMono-Regular, monospace;
           font-size: 1.1rem;
         }
         .rate {
-          font-family: monospace;
+          font-family: var(--font-inter), ui-monospace, SFMono-Regular, monospace;
           font-size: 1.1rem;
           font-weight: 600;
         }
@@ -335,7 +395,7 @@ export default function ResultsPage() {
           margin-bottom: 1rem;
         }
         .ci-value {
-          font-family: monospace;
+          font-family: var(--font-inter), ui-monospace, SFMono-Regular, monospace;
           font-weight: 600;
           color: #374151;
         }
